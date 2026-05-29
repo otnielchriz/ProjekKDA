@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Cloud Drive</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="shareModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Member</h2>
+        <button onclick="closeShareModal()" class="icon-btn">✕</button>
+      </div>
+      <p class="muted" id="shareTargetLabel">Share target</p>
+      <label>Email User</label>
+      <input id="shareEmail" type="email" placeholder="contoh: teman@gmail.com" />
+      <label>Permission</label>
+      <select id="sharePermission">
+        <option value="viewer">Viewer - lihat & download</option>
+        <option value="editor">Editor - upload/edit</option>
+      </select>
+      <div class="modal-actions">
+        <button onclick="closeShareModal()" class="secondary">Cancel</button>
+        <button onclick="submitShare()" class="primary">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🔐</div>
+        <div>
+          <h1>Secure Drive</h1>
+          <p>AES-256 • SHA-256 • Zero Trust</p>
+        </div>
+      </div>
+
+      <nav>
+        <button onclick="showPage('dashboard')" class="nav active" data-page="dashboard"><span>🏠</span> Dashboard</button>
+        <button onclick="showPage('myDrive')" class="nav" data-page="myDrive"><span>📁</span> My Drive</button>
+        <button onclick="showPage('shared')" class="nav" data-page="shared"><span>🤝</span> Shared With Me</button>
+        <button onclick="showPage('audit')" class="nav" data-page="audit" id="auditBtn"><span>🧾</span> Audit Log</button>
+      </nav>
+
+      <div class="user-box">
+        <div class="avatar" id="userAvatar">?</div>
+        <div>
+          <p id="userInfo">Belum login</p>
+          <small id="userRole">-</small>
+        </div>
+        <button onclick="logout()" class="logout-btn">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="auth" class="page active">
+        <div class="auth-wrapper">
+          <div class="auth-hero">
+            <h1>Secure Cloud Drive</h1>
+            <p>Google Drive mini dengan enkripsi AES-256, validasi SHA-256, JWT login 1 jam, dan akses berbasis Zero Trust.</p>
+            <div class="security-list">
+              <span>🔒 Private by default</span>
+              <span>🧩 Add member</span>
+              <span>🛡️ Viewer / Editor</span>
+              <span>🧾 Audit log</span>
+            </div>
+          </div>
+
+          <div class="auth-card">
+            <div class="tabs">
+              <button onclick="switchAuth('loginBox')" id="loginTab" class="active">Login</button>
+              <button onclick="switchAuth('registerBox')" id="registerTab">Register</button>
+            </div>
+
+            <div id="loginBox" class="auth-box">
+              <h2>Welcome back</h2>
+              <p class="muted">Masuk untuk mengakses cloud drive kamu.</p>
+              <label>Username</label>
+              <input id="loginUsername" placeholder="Username" />
+              <label>Password</label>
+              <input id="loginPassword" type="password" placeholder="Password" />
+              <button onclick="login()" class="primary full">Login</button>
+            </div>
+
+            <div id="registerBox" class="auth-box hidden">
+              <h2>Create account</h2>
+              <p class="muted">Akun baru otomatis menjadi user biasa.</p>
+              <label>Nama Lengkap</label>
+              <input id="regFullName" placeholder="Nama lengkap" />
+              <label>Username</label>
+              <input id="regUsername" placeholder="Username unik tanpa spasi" />
+              <label>Email</label>
+              <input id="regEmail" type="email" placeholder="Email" />
+              <label>Password</label>
+              <input id="regPassword" type="password" placeholder="Password" />
+              <button onclick="register()" class="primary full">Register</button>
+            </div>
+            <div id="authMsg" class="msg"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboard" class="page">
+        <div class="topbar">
+          <div>
+            <h1>Dashboard</h1>
+            <p class="muted">Ringkasan keamanan dan aktivitas drive.</p>
+          </div>
+          <button onclick="refreshDashboard()" class="secondary">Refresh</button>
+        </div>
+        <div class="cards">
+          <div class="stat-card"><span class="blue">📄</span><div><h3 id="statFiles">0</h3><p>My Files</p></div></div>
+          <div class="stat-card"><span class="green">🤝</span><div><h3 id="statShared">0</h3><p>Shared Items</p></div></div>
+          <div class="stat-card"><span class="yellow">🔒</span><div><h3>AES-256</h3><p>Encryption</p></div></div>
+          <div class="stat-card"><span class="purple">✅</span><div><h3>SHA-256</h3><p>Integrity</p></div></div>
+        </div>
+        <div class="info-grid">
+          <div class="info-card"><h3>Private by default</h3><p>File dan folder hanya bisa diakses owner, kecuali owner menambahkan member.</p></div>
+          <div class="info-card"><h3>Viewer / Editor</h3><p>Viewer bisa lihat dan download. Editor bisa upload dan update sesuai akses folder/file.</p></div>
+          <div class="info-card"><h3>Audit Log</h3><p>Aktivitas register, login, upload, download, share, update, dan delete dicatat.</p></div>
+        </div>
+      </section>
+
+      <section id="myDrive" class="page">
+        <div class="topbar">
+          <div>
+            <h1>My Drive</h1>
+            <div class="breadcrumb-nav" id="breadcrumbNav"></div>
+          </div>
+          <div class="top-actions">
+            <button onclick="loadDrive()" class="secondary">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input id="searchInput" oninput="filterCurrentView()" placeholder="🔍 Search file/folder..." />
+          <button onclick="loadDrive()" class="secondary" style="padding: 8px 12px;">Refresh</button>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input id="folderName" placeholder="Nama folder baru" style="margin: 0;" />
+            <button onclick="createFolder()" class="primary" style="padding: 8px 12px; margin: 0; white-space: nowrap;">+ Folder</button>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="file" id="fileInput" style="display: none;" />
+            <button onclick="document.getElementById('fileInput').click()" class="secondary" style="padding: 8px 12px;">📎 Choose</button>
+            <button onclick="uploadFile()" class="primary" style="padding: 8px 12px; margin: 0; white-space: nowrap;">Upload</button>
+          </div>
+        </div>
+
+        <h2>Folders</h2>
+        <div id="folderList" class="grid"></div>
+        <h2>Files</h2>
+        <div id="myFileList" class="file-list"></div>
+      </section>
+
+      <section id="shared" class="page">
+        <div class="topbar">
+          <div>
+            <h1>Shared With Me</h1>
+            <p class="muted">File dan folder yang dibagikan ke email akun kamu.</p>
+          </div>
+          <button onclick="loadSharedWithMe()" class="secondary">Refresh</button>
+        </div>
+        <div id="sharedList" class="file-list"></div>
+      </section>
+
+      <section id="audit" class="page">
+        <div class="topbar">
+          <div>
+            <h1>Audit Log</h1>
+            <p class="muted">Khusus admin.</p>
+          </div>
+          <button onclick="loadAudit()" class="secondary">Refresh</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr><th>Waktu</th><th>User</th><th>Action</th><th>Status</th><th>Target</th><th>Detail</th></tr>
+            </thead>
+            <tbody id="auditTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
